@@ -8,7 +8,7 @@
 
 
 int main(int argc, char **argv) {
-	if(argc == 1 || argc == 2 && std::string(argv[1]) == "--help") {
+	if(argc == 1 || (argc == 2 && std::string(argv[1]) == "--help")) {
 		std::string msg = R"(r8ec:
   r8ec SOURCE [-o OUTPUT]... [-FLAGS]...
     Assembles a RUCA-8-compliant file in accordance with the RUCA-8-E0
@@ -21,7 +21,9 @@ specification. Supports the zipped extension.
   -q        suppress warnings
 
 `-o`, `-p` and `-m`, and `-rom` and `-ram` are not mutually exclusive, but
-without `-q`, will cause a warning
+without `-q`, will cause a warning. If no source is given, input is read from
+stdin.
+
   r8ec file.ruca8 -o file.r8e0
   r8ec file.ruca8 -p file.r8e0p -m file.r8e0m   # split output into two files
   r8ec file.ruca8 -rom file.rom.bin -ram file.ram.bin   # make binary files
