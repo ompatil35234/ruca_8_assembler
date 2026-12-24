@@ -1,0 +1,34 @@
+@data
+_starting:
+    DW $1, $1
+_hw:
+	DW $"Hello, World!\0", $'A', $1
+
+#define s_hi r3
+#define s_lo r4
+
+@text
+// print "Hello, World!" to a MAX7219 (in ascii, not glyphs),
+// through port 0 (0xFF00) (port 1 (0xFF01) is the
+// auto-incrementing y-coordinate) Port 4 (0xFF04) has a 1Hz
+// timer reset through Port 3 (0xFF03)
+	MOV _hw:hi, %s_hi
+	MOV _hw:lo, %s_lo
+.loop:
+	LOD (%s_hi:%s_lo), %r1
+	MOV %r1, %r0
+	JZ .end
+	STR %r0, ($0xFF01) // y=0
+	STR %r1, ($0xFF00) // print
+	STR %r0, ($0xFF03) // reset timer
+.wait_start:
+	LOD ($0xFF04), %r5 // timer input
+	MOV %r5, %r0
+	JZ .wait_start
+	INC %s_lo, %s_lo
+	ADC %s_hi, %r0, %s_hi
+	JMP .loop
+.end:
+
+
+
