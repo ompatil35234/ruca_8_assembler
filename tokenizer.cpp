@@ -1203,7 +1203,7 @@ void validate_and_assign_size(std::vector<operation> &operations,
 				continue;
 			}
 			oper.valid = true;
-			oper.size = 3;
+			oper.size = 4;
 			continue;
 		}
 		if (oper.family == op_family::MOV_IMM) {
@@ -1222,7 +1222,7 @@ void validate_and_assign_size(std::vector<operation> &operations,
 					continue;
 				}
 				oper.valid = true;
-				oper.size = 3;
+				oper.size = 4;
 				continue;
 			} else { // ret
 				if (op0.type != AT::none_t || op1.type != AT::none_t ||
@@ -1328,7 +1328,7 @@ void validate_and_assign_size(std::vector<operation> &operations,
 
 		if (!oper.valid) { continue; }
 
-		if (oper.size + rom_size > 0x1'0000) {
+		if (oper.size + rom_size > 0x100'0000) {
 			ec = ErrorCode::RomOverflow;
 			print_ec(ec, file, lineno, std::cout);
 			num_errors++;
@@ -1366,8 +1366,9 @@ void validate_and_assign_size(std::vector<operation> &operations,
 		if (oper.family == op_family::BRANCH) {
 			uint8_t header = 0b1110'0000;
 			header |= oper.opc;
-			uint16_t target = jmp_offsets[op0.prom_label];
+			uint32_t target = jmp_offsets[op0.prom_label];
 			ROM[rom_size++] = header;
+			ROM[rom_size++] = target >> 16;
 			ROM[rom_size++] = target >> 8;
 			ROM[rom_size++] = target & 0xFF;
 		}
@@ -1382,19 +1383,20 @@ void validate_and_assign_size(std::vector<operation> &operations,
 			header |= oper.opc; // if it works, it works
 			ROM[rom_size++] = header;
 			if (oper.opc == 0) {
-				uint16_t target = jmp_offsets[op0.prom_label];
+				uint32_t target = jmp_offsets[op0.prom_label];
+				ROM[rom_size++] = target >> 16;
 				ROM[rom_size++] = target >> 8;
 				ROM[rom_size++] = target & 0xFF;
 			}
 		}
 		if (oper.family == op_family::SP) {
-			uint8_t header = 0b1100'0100;
+			uint8_t header = 0b1101'0100;
 			header |= oper.opc;
 			ROM[rom_size++] = header;
 			ROM[rom_size++] = op0.reg << 4;
 		}
 		if (oper.family == op_family::HLT) {
-			uint8_t header = 0b1100'0111;
+			uint8_t header = 0b1101'0111;
 			ROM[rom_size++] = header;
 		}
 		if (oper.family == op_family::MEM) {
@@ -1431,7 +1433,7 @@ void validate_and_assign_size(std::vector<operation> &operations,
 
 int assemble_is(uint8_t *ROM, uint8_t *RAM, uint32_t &rom_size,
 		uint32_t &ram_size, std::istream &is, std::string filename) {
-	std::memset(ROM, 0, 0x1'0000);
+	std::memset(ROM, 0, 0x100'0000);
 	std::memset(RAM, 0, 0x1'0000);
 	rom_size = 0;
 	ram_size = 0;

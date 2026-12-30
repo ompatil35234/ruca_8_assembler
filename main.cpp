@@ -115,7 +115,7 @@ stdin.
 		}
 		if(s == "-ram") {
 			if(output_ram) {
-				std::cerr << "Cannot output binary ROM to multiple files." << std::endl;
+				std::cerr << "Cannot output binary RAM to multiple files." << std::endl;
 				return 1;
 			}
 			if(++i < argc) {
@@ -146,7 +146,7 @@ stdin.
 		}
 	}
 
-	std::vector<uint8_t> ROM(0x1'0000);
+	std::vector<uint8_t> ROM(0x100'0000);
 	std::vector<uint8_t> RAM(0x1'0000);
 	uint32_t rom_size;
 	uint32_t ram_size;
@@ -196,26 +196,33 @@ stdin.
 			std::cerr << "Could not open output file." << std::endl;
 			return 1;
 		}
-		uint8_t buf[24] = { (uint8_t)'\xA1', 'R', '8', 'E', '0', (uint8_t)'\xB3', 'K', '\0' };
-		buf[8] = 0x3D;
-		buf[9] = 0x00; // version 0.1
-		buf[10] = 0x01;
-		buf[11] = 0x00 | ((rom_size >> 15) & 0x03);
-		buf[12] = rom_size >> 7;
-		buf[13] = (rom_size << 1) | ((ram_size >> 16) & 0x01);
-		buf[14] = ram_size >> 8;
-		buf[15] = ram_size;
-		buf[16] = rom_xor[0];
-		buf[17] = rom_xor[1];
-		buf[18] = rom_xor[2];
-		buf[19] = rom_xor[3];
-		buf[20] = ram_xor[0];
-		buf[21] = ram_xor[1];
-		buf[22] = ram_xor[2];
-		buf[23] = ram_xor[3];
-		file_o.write((char*)buf, 24);
-		file_o.write((char*)ROM.data(), (rom_size + 3) & 0xFFFC);
-		file_o.write((char*)RAM.data(), (ram_size + 3) & 0xFFFC);
+		uint8_t buf[32] = {
+			(uint8_t)'\xA1', 'R', '8', 'E', '0', (uint8_t)'\xB3', 'K', '\0',
+			'O', 'M', 'P', '\0', '\x3D', '\x00', '\x01', '\x00'
+		};
+		buf[16] = rom_size;
+		buf[17] = rom_size >> 8;
+		buf[18] = rom_size >> 16;
+		buf[19] = rom_size >> 24; // better be 0
+
+		buf[20] = ram_size;
+		buf[21] = ram_size >> 8;
+		buf[22] = ram_size >> 16;
+		buf[23] = ram_size >> 24; // again, better be 0
+
+		buf[24] = rom_xor[0];
+		buf[25] = rom_xor[1];
+		buf[26] = rom_xor[2];
+		buf[27] = rom_xor[3];
+
+		buf[28] = ram_xor[0];
+		buf[29] = ram_xor[1];
+		buf[30] = ram_xor[2];
+		buf[31] = ram_xor[3];
+
+		file_o.write((char*)buf, 32);
+		file_o.write((char*)ROM.data(), (rom_size + 3) & 0x1FFFFFC);
+		file_o.write((char*)RAM.data(), (ram_size + 3) & 0x1FFFC);
 	}
 
 	if(output_p) {
@@ -224,17 +231,22 @@ stdin.
 			std::cerr << "Could not open output file." << std::endl;
 			return 1;
 		}
-		uint8_t buf[16] = { (uint8_t)'\xA1', 'R', '8', 'E', '0', (uint8_t)'\xB3', 'P', '\0' };
-		buf[8] = 0x3D;
-		buf[9] = 0x00 | ((rom_size >> 16) & 0x01);
-		buf[10] = rom_size >> 8;
-		buf[11] = rom_size;
-		buf[12] = rom_xor[0];
-		buf[13] = rom_xor[1];
-		buf[14] = rom_xor[2];
-		buf[15] = rom_xor[3];
-		file_p.write((char*)buf, 16);
-		file_p.write((char*)ROM.data(), (rom_size + 3) & 0xFFFC);
+		uint8_t buf[24] = {
+			(uint8_t)'\xA1', 'R', '8', 'E', '0', (uint8_t)'\xB3', 'P', '\0',
+			'O', 'M', 'P', '\0', '\x3D', '\x00', '\x01', '\x00'
+		};
+		buf[16] = rom_size;
+		buf[17] = rom_size >> 8;
+		buf[18] = rom_size >> 16;
+		buf[19] = rom_size >> 24;
+
+		buf[20] = rom_xor[0];
+		buf[21] = rom_xor[1];
+		buf[22] = rom_xor[2];
+		buf[23] = rom_xor[3];
+
+		file_p.write((char*)buf, 24);
+		file_p.write((char*)ROM.data(), (rom_size + 3) & 0x1FFFFFC);
 	}
 	if(output_m) {
 		std::ofstream file_m(output_path_m, std::ios::binary);
@@ -242,17 +254,22 @@ stdin.
 			std::cerr << "Could not open output file." << std::endl;
 			return 1;
 		}
-		uint8_t buf[16] = { (uint8_t)'\xA1', 'R', '8', 'E', '0', (uint8_t)'\xB3', 'M', '\0' };
-		buf[8] = 0x3D;
-		buf[9] = 0x00 | ((ram_size >> 16) & 0x01);
-		buf[10] = ram_size >> 8;
-		buf[11] = ram_size;
-		buf[12] = ram_xor[0];
-		buf[13] = ram_xor[1];
-		buf[14] = ram_xor[2];
-		buf[15] = ram_xor[3];
-		file_m.write((char*)buf, 16);
-		file_m.write((char*)RAM.data(), (ram_size + 3) & 0xFFFC);
+		uint8_t buf[24] = {
+			(uint8_t)'\xA1', 'R', '8', 'E', '0', (uint8_t)'\xB3', 'M', '\0',
+			'O', 'M', 'P', '\0', '\x3D', '\x00', '\x01', '\x00'
+		};
+		buf[16] = ram_size;
+		buf[17] = ram_size >> 8;
+		buf[18] = ram_size >> 16;
+		buf[19] = ram_size >> 24;
+
+		buf[20] = ram_xor[0];
+		buf[21] = ram_xor[1];
+		buf[22] = ram_xor[2];
+		buf[23] = ram_xor[3];
+
+		file_m.write((char*)buf, 24);
+		file_m.write((char*)RAM.data(), (ram_size + 3) & 0x1FFFC);
 	}
 
 	if(output_rom) {

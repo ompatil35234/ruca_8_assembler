@@ -45,6 +45,9 @@ r8ec programs/fibonacci.ruca8 -p fib.r8e0p -m fib.r8e0m
 r8ec programs/fibonacci.ruca8 -rom fib.rom.bin -ram fib.ram.bin
 ```
 
+This assembler, as demonstrated by `hello_world.ruca8`, is compatible with the C
+preprocessor (`cpp`).
+
 ## Examples
 
 See `programs/` — includes `add`, `animation`, `bouncing_ball`, `hello_world`
